@@ -95,12 +95,14 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* ───────── 스테이지 선택 ───────── */
 .stage-strip {
-  display: flex; gap: 5px; overflow-x: auto; padding: 9px 12px 3px;
-  scrollbar-width: none;
+  display: flex; gap: 5px; overflow-x: auto; padding: 12px 12px 5px;
+  scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
 }
 .stage-strip::-webkit-scrollbar { display: none; }
 .stage-chip {
-  flex: 1 1 0; min-width: 40px; height: 40px; padding: 0 2px;
+  flex: 0 0 auto; min-width: 42px; height: 40px; padding: 0 4px;
+  scroll-snap-align: center;
   border-radius: 10px; border: 1.5px solid var(--line); background: #fbf7ec;
   font-family: inherit; font-weight: 700; font-size: 14px; color: var(--ink-2);
   display: flex; flex-direction: column; align-items: center; justify-content: center;

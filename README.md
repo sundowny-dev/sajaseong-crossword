@@ -5,8 +5,9 @@
 오프라인에서도 열린다(서비스 워커 캐시).
 
 ## 수록 내용
-- 8개 스테이지(입문 2 · 초중급 3 · 심화 3), 사자성어 41개(스테이지 간 중복 없음)
+- 20개 스테이지(입문 2 · 초중급 3 · 중급 4 · 심화 7 · 고급 4), 사자성어 109개(스테이지 간 중복 없음)
 - 스테이지별 판 크기 7×7 / 8×8 / 9×9, 단어 4~6개가 교차 그래프 한 덩어리로 연결
+- 스테이지 선택 칩 20개는 가로 스크롤(선택한 스테이지로 자동 스크롤, 클리어 ✓ 배지)
 - 사자성어마다 한글 4글자, 정체 한자 4글자, 한 줄 뜻 힌트, 짧은 예문
 
 ## 주요 기능
@@ -31,7 +32,7 @@ style.css           종이·먹색 모바일 퍼즐 디자인
 app.js              퍼즐 로직·저장·복습 (외부 의존성 없음)
 data/puzzles.json   스테이지·단어 데이터 (한글·한자·힌트·예문·배치)
 manifest.json       PWA 매니페스트
-sw.js               오프라인 캐시 서비스 워커 (CACHE = 'saja-crossword-v2')
+sw.js               오프라인 캐시 서비스 워커 (CACHE = 'saja-crossword-v3')
 icons/              앱 아이콘 192·512 PNG
 tools/verify.py     퍼즐 데이터 검증 스크립트 (`python3 tools/verify.py`)
 DEPLOY.md           배포·업데이트 방법
@@ -50,7 +51,7 @@ python3 tools/verify.py
 `data/puzzles.json`의 `stages` 배열에 항목을 추가하고 `tools/verify.py`를 통과시키면 된다.
 ```json
 {
-  "id": 9, "level": "심화", "title": "심화 4",
+  "id": 21, "level": "고급", "title": "고급 5",
   "rows": 9, "cols": 9,
   "words": [
     { "answer": "사자성어", "hanja": "四字成語", "hint": "한 줄 힌트", "example": "사자성어를 넣은 짧은 예문.",

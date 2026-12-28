@@ -288,7 +288,7 @@ function renderStageStrip() {
   }
   const activeChip = ui.stageStrip.querySelector('.stage-chip.active');
   if (activeChip && activeChip.scrollIntoView) {
-    try { activeChip.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+    try { activeChip.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
   }
 }
 

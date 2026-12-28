@@ -1,7 +1,7 @@
 /* 사자성어 십자말퍼즐 — 오프라인 캐시 서비스 워커
- * 파일을 수정해 새로 올릴 때는 아래 CACHE 버전을 올려 주세요. (예: saja-crossword-v2)
+ * 파일을 수정해 새로 올릴 때는 아래 CACHE 버전을 올려 주세요. (예: saja-crossword-v3)
  */
-const CACHE = 'saja-crossword-v2';
+const CACHE = 'saja-crossword-v3';
 const ASSETS = [
   './',
   './index.html',
