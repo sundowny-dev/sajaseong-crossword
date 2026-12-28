@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4efe2">
-<meta name="description" content="가로·세로로 겹치는 사자성어를 채우는 모바일 십자말퍼즐. 뜻 힌트, 한자 보기, 한 글자 힌트, 오답·힌트 복습 카드까지.">
+<meta name="description" content="가로·세로로 겹치는 사자성어를 채우는 모바일 십자말퍼즐. 뜻 힌트, 한자 보기, 한 글자 힌트, 오답·힌트 복습 카드, 기억할 성어 ☆ 저장 체크까지.">
 <title>사자성어 십자말퍼즐</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -70,11 +70,13 @@
       <div class="review-head">
         <p id="reviewSummary" class="review-summary"></p>
         <div class="seg-row">
-          <div class="seg" id="reviewFilterSeg" role="group" aria-label="복습 범위">
+          <div class="seg filter-seg" id="reviewFilterSeg" role="group" aria-label="복습 범위">
             <button class="seg-btn active" data-filter="again" type="button">다시 볼 것</button>
+            <button class="seg-btn" data-filter="bookmark" type="button">체크함</button>
+            <button class="seg-btn" data-filter="wronghint" type="button">오답·힌트</button>
             <button class="seg-btn" data-filter="cleared" type="button">배운 것</button>
           </div>
-          <div class="seg" id="reviewModeSeg" role="group" aria-label="복습 방식">
+          <div class="seg mode-seg" id="reviewModeSeg" role="group" aria-label="복습 방식">
             <button class="seg-btn active" data-mode="card" type="button">카드</button>
             <button class="seg-btn" data-mode="quiz" type="button">뜻 맞추기</button>
           </div>

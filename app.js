@@ -18,8 +18,9 @@ function defaultState() {
     cleared: {},      // "1": { time, hints, at }
     best: {},         // "1": 최고 시간(초)
     hintWords: [],    // 힌트를 쓴 사자성어
-    wrongWords: [],   // 정답 확인에서 틀린 적 있는 사자성어
+    wrongWords: [],   // 정답 확인·퀴즈에서 틀린 적 있는 사자성어
     clearedWords: [], // 클리어한 스테이지의 사자성어
+    bookmarkedWords: [], // 직접 ☆ 저장(체크)한 사자성어
     timers: {},       // "1": { acc, startedAt }
     settings: { hanja: false, mode: 'type' },
     review: { filter: 'again', mode: 'card' },
@@ -39,9 +40,12 @@ function loadState() {
     ['boards', 'revealed', 'cleared', 'best', 'timers'].forEach(k => {
       if (!merged[k] || typeof merged[k] !== 'object') merged[k] = {};
     });
-    ['hintWords', 'wrongWords', 'clearedWords'].forEach(k => {
+    ['hintWords', 'wrongWords', 'clearedWords', 'bookmarkedWords'].forEach(k => {
       if (!Array.isArray(merged[k])) merged[k] = [];
+      merged[k] = merged[k].filter((v, i, arr) => typeof v === 'string' && arr.indexOf(v) === i);
     });
+    if (!['again', 'bookmark', 'wronghint', 'cleared'].includes(merged.review.filter)) merged.review.filter = 'again';
+    if (!['card', 'quiz'].includes(merged.review.mode)) merged.review.mode = 'card';
     return merged;
   } catch (err) {
     return defaultState();
@@ -117,7 +121,7 @@ let shakeNow = false;
 let activeTab = 'puzzle';
 let modalOpen = false;
 let flippedWords = new Set();
-let quiz = { word: null, options: [], chosen: null, asked: 0, correct: 0, filterKey: null };
+let quiz = { word: null, options: [], chosen: null, asked: 0, correct: 0, filter: null };
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -229,6 +233,45 @@ function toast(msg, ms = 2000) {
   toastTimer = setTimeout(() => ui.toast.classList.add('hidden'), ms);
 }
 
+/* ───────────────────── 체크(☆ 저장) 토글 ───────────────────── */
+const starRefs = [];   // { el, answer, paint } — 화면의 모든 ☆/★ 버튼 상태 동기화용
+function isBookmarked(answer) { return S.bookmarkedWords.includes(answer); }
+
+function makeStarBtn(answer, extraClass = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'star-btn' + (extraClass ? ' ' + extraClass : '');
+  const paint = () => {
+    const on = isBookmarked(answer);
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? '저장됨 — 눌러서 저장 해제' : '기억할 성어에 저장');
+    btn.innerHTML = `<span class="star-ico" aria-hidden="true">${on ? '★' : '☆'}</span><span class="star-txt">${on ? '저장됨' : '저장'}</span>`;
+  };
+  paint();
+  btn.addEventListener('click', (e) => { e.stopPropagation(); toggleBookmark(answer); });
+  starRefs.push({ el: btn, answer, paint });
+  return btn;
+}
+
+function syncStarBtns() {
+  for (let i = starRefs.length - 1; i >= 0; i--) {
+    if (!starRefs[i].el.isConnected) starRefs.splice(i, 1);
+  }
+  starRefs.forEach(r => r.paint());
+}
+
+function toggleBookmark(answer) {
+  const on = !isBookmarked(answer);
+  if (on) S.bookmarkedWords.push(answer);
+  else S.bookmarkedWords = S.bookmarkedWords.filter(a => a !== answer);
+  save();
+  updateReviewBadge();
+  toast(on ? '기억할 성어에 저장했어요' : '저장 해제했어요');
+  if (activeTab === 'review') renderReview();
+  syncStarBtns();
+}
+
 /* ───────────────────── 렌더링 ───────────────────── */
 function renderStageStrip() {
   ui.stageStrip.innerHTML = '';
@@ -303,6 +346,9 @@ function renderClueCard() {
   ui.clueHint.textContent = w.hint;
   ui.clueHanja.textContent = w.hanja;
   ui.clueHanja.classList.toggle('hidden', !S.settings.hanja);
+  const oldStar = ui.clueCard.querySelector('.clue-top .star-btn');
+  if (oldStar) oldStar.remove();
+  ui.clueCard.querySelector('.clue-top').appendChild(makeStarBtn(w.answer, 'clue-star'));
   const b = board();
   const rev = revealedList();
   ui.wordPreview.innerHTML = '';
@@ -328,9 +374,11 @@ function renderClueList() {
     title.textContent = label + ' ' + list.length + '개';
     body.appendChild(title);
     for (const w of list) {
+      const row = document.createElement('div');
+      row.className = 'clue-row' + (w.idx === sel.wi ? ' active' : '');
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'clue-item' + (w.idx === sel.wi ? ' active' : '');
+      btn.className = 'clue-item';
       btn.dataset.wi = w.idx;
       const done = w.cells.every((k, i) => b[k] === w.answer[i]);
       btn.innerHTML = `<span class="ci-num">${w.num}.</span><span>${esc(w.hint)}${S.settings.hanja ? ` <span class="ci-hanja">${esc(w.hanja)}</span>` : ''}${done ? ' <span class="ci-done">✓</span>' : ''}</span>`;
@@ -339,7 +387,9 @@ function renderClueList() {
         if (ui.clueList.open) ui.clueList.open = false;
         ui.clueCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       });
-      body.appendChild(btn);
+      row.appendChild(btn);
+      row.appendChild(makeStarBtn(w.answer, 'small clue-star'));
+      body.appendChild(row);
     }
   }
 }
@@ -610,6 +660,7 @@ function onHintCell() {
   wrongKeys.delete(k);
   resetInput();
   save();
+  updateReviewBadge();
   renderAll();
   toast(`‘${w.answer[pos]}’ 한 글자를 채워 넣었어요`);
 }
@@ -656,6 +707,7 @@ function onCheck() {
   }
   wrongWordSet.forEach(a => addUnique(S.wrongWords, a));
   save();
+  updateReviewBadge();
   shakeNow = wrongCount > 0;
   renderAll();
   if (wrongCount > 0) {
@@ -721,9 +773,10 @@ function showClearModal(total, hints, isFirst, prevBest) {
   for (const w of list) {
     const div = document.createElement('div');
     div.className = 'mword';
-    div.innerHTML = `<div class="mword-top"><span class="mword-answer">${esc(w.answer)}</span><span class="mword-hanja">${esc(w.hanja)}</span></div>`
+    div.innerHTML = `<div class="mword-head"><div class="mword-top"><span class="mword-answer">${esc(w.answer)}</span><span class="mword-hanja">${esc(w.hanja)}</span></div></div>`
       + `<p class="mword-hint">${esc(w.hint)}</p>`
       + `<p class="mword-ex">예) ${esc(w.example)}</p>`;
+    div.querySelector('.mword-head').appendChild(makeStarBtn(w.answer, 'small modal-star'));
     ui.modalWords.appendChild(div);
   }
   const nextStage = stages.find(s => s.id === cur.id + 1);
@@ -773,9 +826,11 @@ function loadStage(sid) {
 
 /* ───────────────────── 복습 탭 ───────────────────── */
 function reviewList(filter) {
-  const src = filter === 'again'
-    ? Array.from(new Set([...S.hintWords, ...S.wrongWords]))
-    : S.clearedWords.slice();
+  let src;
+  if (filter === 'again') src = Array.from(new Set([...S.wrongWords, ...S.hintWords, ...S.bookmarkedWords]));
+  else if (filter === 'bookmark') src = Array.from(new Set(S.bookmarkedWords));
+  else if (filter === 'wronghint') src = Array.from(new Set([...S.wrongWords, ...S.hintWords]));
+  else src = Array.from(new Set(S.clearedWords));
   const list = src.map(a => META.get(a)).filter(Boolean);
   list.sort((a, b) => a.stageId - b.stageId || a.num - b.num);
   return list;
@@ -792,56 +847,67 @@ function updateReviewBadge() {
 }
 
 function resetQuiz() {
-  quiz = { word: null, options: [], chosen: null, asked: 0, correct: 0, filterKey: null };
+  quiz = { word: null, options: [], chosen: null, asked: 0, correct: 0, filter: null };
 }
 
-function newQuizQuestion(list, filterKey) {
-  if (!list.length) { quiz.word = null; return; }
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function newQuizQuestion(list, filter) {
+  quiz.filter = filter;
+  if (!list.length) { quiz.word = null; quiz.options = []; quiz.chosen = null; return; }
   let pick = list[Math.floor(Math.random() * list.length)];
   if (list.length > 1 && quiz.word && pick.answer === quiz.word.answer) {
     const i = list.findIndex(m => m.answer === quiz.word.answer);
     pick = list[(i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length];
   }
-  const others = Array.from(META.values()).filter(m => m.answer !== pick.answer);
-  for (let i = others.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [others[i], others[j]] = [others[j], others[i]];
-  }
-  const opts = [pick.answer].concat(others.slice(0, 3).map(m => m.answer));
-  for (let i = opts.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [opts[i], opts[j]] = [opts[j], opts[i]];
-  }
+  // 오답 보기: 선택한 필터의 성어를 먼저 쓰고, 4개가 안 되면 전체 사자성어 풀에서 채운다
+  const fromFilter = shuffleInPlace(list.filter(m => m.answer !== pick.answer).slice());
+  const used = new Set([pick.answer].concat(fromFilter.map(m => m.answer)));
+  const fromAll = shuffleInPlace(Array.from(META.values()).filter(m => !used.has(m.answer)));
+  const others = fromFilter.concat(fromAll).slice(0, 3);
+  const opts = shuffleInPlace([pick.answer].concat(others.map(m => m.answer)));
   quiz.word = pick;
   quiz.options = opts;
   quiz.chosen = null;
-  quiz.filterKey = filterKey;
 }
 
 function renderReview() {
   if (!cur) return;
   const again = reviewList('again');
+  const checked = reviewList('bookmark');
   const cleared = reviewList('cleared');
-  ui.reviewSummary.textContent = `다시 볼 사자성어 ${again.length}개 · 배운 사자성어 ${cleared.length}개`;
+  ui.reviewSummary.textContent = `다시 볼 것 ${again.length}개 · 체크 ${checked.length}개 · 배운 것 ${cleared.length}개`;
   $$('.seg-btn', ui.reviewFilterSeg).forEach(b => b.classList.toggle('active', b.dataset.filter === S.review.filter));
   $$('.seg-btn', ui.reviewModeSeg).forEach(b => b.classList.toggle('active', b.dataset.mode === S.review.mode));
   const filter = S.review.filter;
-  const list = filter === 'again' ? again : cleared;
-  const filterKey = `${filter}:${list.map(m => m.answer).join(',')}`;
+  const list = reviewList(filter);
   if (S.review.mode === 'card') {
     renderCards(list, filter);
   } else {
-    if (!quiz.word || quiz.filterKey !== filterKey) {
-      if (quiz.filterKey !== filterKey && quiz.filterKey !== null) { quiz.asked = 0; quiz.correct = 0; }
-      newQuizQuestion(list, filterKey);
+    // 풀고 있는 문제는 오답 자동 기록·체크 해제로 목록이 바뀌어도 피드백이 보이도록 그대로 둔다
+    if (!quiz.word || quiz.filter !== filter) {
+      if (quiz.filter !== filter) { quiz.asked = 0; quiz.correct = 0; }
+      newQuizQuestion(list, filter);
     }
     renderQuiz(list, filter);
   }
 }
 
-function emptyStateHtml(filter, what) {
+function emptyStateHtml(filter) {
   if (filter === 'again') {
-    return `<div class="empty-state"><strong>아직 다시 볼 사자성어가 없어요</strong>퍼즐을 풀다가 <b>한 글자 힌트</b>를 쓰거나 <b>정답 확인</b>에서 틀린 사자성어가 생기면 여기에 모여요.</div>`;
+    return `<div class="empty-state"><strong>아직 다시 볼 사자성어가 없어요</strong>퍼즐을 풀다가 <b>한 글자 힌트</b>를 쓰거나, <b>정답 확인</b>에서 틀리거나, <b>☆ 저장</b>을 누른 사자성어가 생기면 여기에 모여요.</div>`;
+  }
+  if (filter === 'bookmark') {
+    return `<div class="empty-state"><strong>아직 체크한 사자성어가 없어요</strong>힌트 카드·클리어 정리·복습 카드·뜻 맞추기에서 <b>☆ 저장</b>을 누르면 기억할 성어가 여기에 모여요.</div>`;
+  }
+  if (filter === 'wronghint') {
+    return `<div class="empty-state"><strong>틀리거나 힌트를 쓴 사자성어가 없어요</strong>퍼즐에서 <b>한 글자 힌트</b>를 쓰거나 <b>정답 확인</b>·<b>뜻 맞추기</b>에서 틀리면 여기에 모여요.</div>`;
   }
   return `<div class="empty-state"><strong>아직 배운 사자성어가 없어요</strong>스테이지를 클리어하면 그 스테이지의 사자성어가 여기에 모여요.</div>`;
 }
@@ -849,20 +915,23 @@ function emptyStateHtml(filter, what) {
 function renderCards(list, filter) {
   const body = ui.reviewBody;
   body.innerHTML = '';
-  if (!list.length) { body.innerHTML = emptyStateHtml(filter, 'cards'); return; }
+  if (!list.length) { body.innerHTML = emptyStateHtml(filter); return; }
   const wrap = document.createElement('div');
   wrap.className = 'card-list';
   for (const m of list) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'flip-card' + (flippedWords.has(m.answer) ? ' flipped' : '');
-    btn.dataset.word = m.answer;
-    btn.setAttribute('aria-label', `스테이지 ${m.stageId} ${m.hint} — 눌러서 답 보기`);
+    const card = document.createElement('div');
+    card.className = 'flip-card' + (flippedWords.has(m.answer) ? ' flipped' : '');
+    card.dataset.word = m.answer;
+    const tap = document.createElement('button');
+    tap.type = 'button';
+    tap.className = 'flip-tap';
+    tap.setAttribute('aria-label', `스테이지 ${m.stageId} ${m.hint} — 눌러서 답 보기`);
     const tags = [`<span class="tag stage">스테이지 ${m.stageId}</span>`];
-    if (S.hintWords.includes(m.answer)) tags.push('<span class="tag hint">힌트</span>');
+    if (isBookmarked(m.answer)) tags.push('<span class="tag check">★ 체크</span>');
     if (S.wrongWords.includes(m.answer)) tags.push('<span class="tag wrong">오답</span>');
+    if (S.hintWords.includes(m.answer)) tags.push('<span class="tag hint">힌트</span>');
     if (S.clearedWords.includes(m.answer)) tags.push('<span class="tag ok">클리어</span>');
-    btn.innerHTML = `<div class="flip-inner">
+    tap.innerHTML = `<div class="flip-inner">
       <div class="flip-face flip-front">
         <div class="card-tags">${tags.join('')}</div>
         <p class="card-hint">${esc(m.hint)}</p>
@@ -874,12 +943,14 @@ function renderCards(list, filter) {
         <p class="card-detail">${esc(m.example)}</p>
       </div>
     </div>`;
-    btn.addEventListener('click', () => {
-      btn.classList.toggle('flipped');
-      if (btn.classList.contains('flipped')) flippedWords.add(m.answer);
+    tap.addEventListener('click', () => {
+      card.classList.toggle('flipped');
+      if (card.classList.contains('flipped')) flippedWords.add(m.answer);
       else flippedWords.delete(m.answer);
     });
-    wrap.appendChild(btn);
+    card.appendChild(tap);
+    card.appendChild(makeStarBtn(m.answer, 'card-star'));
+    wrap.appendChild(card);
   }
   body.appendChild(wrap);
 }
@@ -887,7 +958,7 @@ function renderCards(list, filter) {
 function renderQuiz(list, filter) {
   const body = ui.reviewBody;
   body.innerHTML = '';
-  if (!list.length || !quiz.word) { body.innerHTML = emptyStateHtml(filter, 'quiz'); return; }
+  if (!quiz.word) { body.innerHTML = emptyStateHtml(filter); return; }
   const w = quiz.word;
   const chosen = quiz.chosen;
   const box = document.createElement('div');
@@ -908,16 +979,25 @@ function renderQuiz(list, filter) {
   if (chosen) {
     const ok = chosen === w.answer;
     html += `<div class="quiz-feedback">${ok ? '<strong>정답이에요!</strong>' : '<strong>아쉬워요.</strong>'} <strong>${esc(w.answer)}</strong> <span class="quiz-hanja">${esc(w.hanja)}</span><span class="qf-ex">${esc(w.hint)} — ${esc(w.example)}</span></div>`
-      + '<button type="button" class="act-btn primary quiz-next" id="quizNext">다음 문제 →</button>';
+      + '<div class="quiz-act-row"></div>';
   }
   box.innerHTML = html;
+  const actRow = box.querySelector('.quiz-act-row');
+  if (actRow) {
+    actRow.appendChild(makeStarBtn(w.answer, 'quiz-star'));
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'act-btn primary quiz-next';
+    nextBtn.id = 'quizNext';
+    nextBtn.textContent = '다음 문제 →';
+    nextBtn.addEventListener('click', () => {
+      const fl = reviewList(S.review.filter);
+      newQuizQuestion(fl, S.review.filter);
+      renderReview();
+    });
+    actRow.appendChild(nextBtn);
+  }
   $$('.quiz-opt', box).forEach(b => b.addEventListener('click', () => onQuizChoose(b.dataset.opt)));
-  const nextBtn = box.querySelector('#quizNext');
-  if (nextBtn) nextBtn.addEventListener('click', () => {
-    const fl = reviewList(S.review.filter);
-    newQuizQuestion(fl, `${S.review.filter}:${fl.map(m => m.answer).join(',')}`);
-    renderReview();
-  });
   body.appendChild(box);
 }
 
@@ -925,7 +1005,13 @@ function onQuizChoose(ans) {
   if (!quiz.word || quiz.chosen) return;
   quiz.chosen = ans;
   quiz.asked += 1;
-  if (ans === quiz.word.answer) quiz.correct += 1;
+  if (ans === quiz.word.answer) {
+    quiz.correct += 1;
+  } else {
+    addUnique(S.wrongWords, quiz.word.answer);
+  }
+  save();
+  updateReviewBadge();
   renderReview();
 }
 
@@ -1002,6 +1088,7 @@ function bindEvents() {
     if (!b) return;
     if (S.review.mode === b.dataset.mode) return;
     S.review.mode = b.dataset.mode;
+    if (S.review.mode === 'quiz') resetQuiz();
     save();
     renderReview();
   });

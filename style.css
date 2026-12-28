@@ -211,21 +211,41 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .clue-list summary { padding: 10px 0; font-size: 13px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
 .clue-group-title { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .06em; }
+.clue-row { display: flex; align-items: center; gap: 6px; border-top: 1px dashed var(--line); padding: 4px 0; }
 .clue-item {
-  display: flex; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent;
-  padding: 8px 0; font-size: 13.5px; color: var(--ink); border-top: 1px dashed var(--line);
+  display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; text-align: left; border: 0; background: transparent;
+  padding: 4px 0; font-size: 13.5px; color: var(--ink);
   cursor: pointer; font-family: inherit; line-height: 1.38;
 }
 .clue-item .ci-num { font-weight: 700; color: var(--accent); flex: 0 0 auto; min-width: 20px; }
 .clue-item .ci-hanja { color: var(--gold); font-family: var(--serif); margin-left: 4px; letter-spacing: .06em; }
-.clue-item.active { color: var(--accent); font-weight: 700; }
+.clue-row.active .clue-item { color: var(--accent); font-weight: 700; }
 .clue-list #clueListBody { padding-bottom: 6px; }
+.clue-top .clue-star { margin-left: auto; }
+
+/* ───────── ☆ 저장(체크) 버튼 ───────── */
+.star-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  height: 32px; min-width: 62px; padding: 0 8px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: #fbf7ec; color: var(--ink-2);
+  font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer;
+  white-space: nowrap; flex: 0 0 auto;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.star-btn .star-ico { font-size: 14px; line-height: 1; }
+.star-btn.on { background: var(--gold-bg); border-color: #c9a24d; color: #6d4a08; }
+.star-btn:active { transform: scale(.96); }
+.star-btn.small { height: 28px; min-width: 56px; padding: 0 6px; font-size: 11px; }
+.star-btn.small .star-ico { font-size: 13px; }
 
 /* ───────── 복습 탭 ───────── */
 .review-head { padding: 12px 12px 0; }
 .review-summary { margin: 0 0 9px; font-size: 14px; font-weight: 700; }
-.seg-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.seg-row { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
 .seg { display: inline-flex; background: #e7dcc5; border-radius: 999px; padding: 3px; gap: 2px; }
+.filter-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.filter-seg .seg-btn { padding: 7px 2px; font-size: 12.5px; text-align: center; letter-spacing: -.02em; }
+.mode-seg { align-self: flex-end; }
 .seg-btn {
   border: 0; background: transparent; padding: 5px 11px; border-radius: 999px;
   font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap;
@@ -234,10 +254,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .review-body { padding: 12px 12px 20px; }
 
 .card-list { display: flex; flex-direction: column; gap: 10px; }
-.flip-card {
-  height: 178px; perspective: 1000px; border: 0; background: transparent; padding: 0;
-  cursor: pointer; width: 100%; text-align: left; font-family: inherit; display: block;
+.flip-card { position: relative; height: 178px; width: 100%; }
+.flip-tap {
+  display: block; width: 100%; height: 100%; perspective: 1000px; border: 0; background: transparent;
+  padding: 0; cursor: pointer; text-align: left; font-family: inherit;
 }
+.flip-card .card-star { position: absolute; top: 9px; right: 9px; z-index: 3; height: 30px; font-size: 11.5px; }
 .flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
 .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
 .flip-face {
@@ -246,15 +268,16 @@ button { -webkit-tap-highlight-color: transparent; }
   border: 1.5px solid var(--line); background: var(--card); box-shadow: 0 2px 8px rgba(33, 29, 23, .06); overflow: hidden;
 }
 .flip-back { transform: rotateY(180deg); background: #f8f2e2; border-color: #bfb092; }
-.card-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; }
+.card-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; padding-right: 78px; }
 .tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #ece3cf; color: var(--ink-2); }
 .tag.stage { background: var(--accent-2); color: var(--accent-ink); }
+.tag.check { background: #2a251e; color: #fff3d6; }
 .tag.hint { background: var(--gold-bg); color: #6d4a08; }
 .tag.wrong { background: var(--red-bg); color: var(--red); }
 .tag.ok { background: #dff0e4; color: #1c5b35; }
 .card-hint { margin: 0; font-family: var(--serif); font-size: 16.5px; font-weight: 700; line-height: 1.45; }
 .card-flip-tip { margin: auto 0 0; font-size: 11px; color: var(--ink-3); font-weight: 600; }
-.card-answer-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.card-answer-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-right: 78px; }
 .card-answer { font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: .02em; }
 .card-hanja { font-family: var(--serif); font-size: 16px; color: var(--gold); letter-spacing: .12em; font-weight: 700; }
 .card-detail { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
@@ -278,7 +301,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .quiz-feedback { margin-top: 12px; font-size: 13.5px; line-height: 1.5; border-top: 1px dashed var(--line); padding-top: 10px; }
 .quiz-feedback strong { font-family: var(--serif); font-size: 15px; }
 .quiz-feedback .qf-ex { display: block; margin-top: 4px; color: var(--ink-2); font-size: 12.5px; }
-.quiz-next { margin-top: 12px; width: 100%; height: 44px; }
+.quiz-act-row { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.quiz-act-row .quiz-next { flex: 1 1 auto; margin-top: 0; width: auto; height: 44px; }
+.quiz-act-row .quiz-star { height: 44px; padding: 0 12px; font-size: 13px; min-width: 88px; }
 .empty-state { text-align: center; padding: 28px 14px; color: var(--ink-2); font-size: 14px; line-height: 1.65; }
 .empty-state strong { display: block; font-size: 16px; color: var(--ink); margin-bottom: 6px; font-family: var(--serif); }
 
@@ -349,7 +374,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .modal-sub { margin: 14px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); letter-spacing: .03em; }
 .modal-words { display: flex; flex-direction: column; gap: 8px; }
 .mword { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-.mword-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mword-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mword-top { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .mword-answer { font-family: var(--serif); font-size: 19px; font-weight: 700; letter-spacing: .02em; }
 .mword-hanja { font-family: var(--serif); font-size: 15px; color: var(--gold); letter-spacing: .12em; font-weight: 700; }
 .mword-hint { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; }
