@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4efe2">
+<meta name="description" content="가로·세로로 겹치는 사자성어를 채우는 모바일 십자말퍼즐. 뜻 힌트, 한자 보기, 한 글자 힌트, 오답·힌트 복습 카드까지.">
+<title>사자성어 십자말퍼즐</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">四</span>
+      <div class="brand-text">
+        <h1>사자성어 십자말퍼즐</h1>
+        <p id="stageSub">불러오는 중…</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="화면 전환">
+      <button class="tab active" id="tabPuzzle" data-tab="puzzle" role="tab" aria-selected="true" type="button">퍼즐</button>
+      <button class="tab" id="tabReview" data-tab="review" role="tab" aria-selected="false" type="button">복습<span id="reviewBadge" class="badge hidden">0</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="puzzlePanel" class="panel" aria-label="퍼즐">
+      <nav id="stageStrip" class="stage-strip" aria-label="스테이지 선택"></nav>
+
+      <div class="status-row">
+        <div class="stat">
+          <span class="stat-label">시간</span>
+          <span id="timer" class="stat-value">00:00</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">힌트</span>
+          <span id="hintCount" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">완성</span>
+          <span id="progressCount" class="stat-value">0/0</span>
+        </div>
+        <button id="hanjaToggle" class="toggle-btn" type="button" aria-pressed="false">한자 보기</button>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="십자말퍼즐 판"></div>
+      </div>
+
+      <div id="clueCard" class="clue-card">
+        <div class="clue-top">
+          <span id="clueBadge" class="clue-badge">1 가로</span>
+          <span id="clueHanja" class="clue-hanja hidden"></span>
+        </div>
+        <p id="clueHint" class="clue-hint">칸을 눌러 단어를 고르세요.</p>
+        <div id="wordPreview" class="word-preview" aria-label="선택한 단어 입력 현황"></div>
+      </div>
+
+      <details id="clueList" class="clue-list">
+        <summary>이 스테이지 힌트 목록</summary>
+        <div id="clueListBody"></div>
+      </details>
+    </section>
+
+    <section id="reviewPanel" class="panel hidden" aria-label="복습">
+      <div class="review-head">
+        <p id="reviewSummary" class="review-summary"></p>
+        <div class="seg-row">
+          <div class="seg" id="reviewFilterSeg" role="group" aria-label="복습 범위">
+            <button class="seg-btn active" data-filter="again" type="button">다시 볼 것</button>
+            <button class="seg-btn" data-filter="cleared" type="button">배운 것</button>
+          </div>
+          <div class="seg" id="reviewModeSeg" role="group" aria-label="복습 방식">
+            <button class="seg-btn active" data-mode="card" type="button">카드</button>
+            <button class="seg-btn" data-mode="quiz" type="button">뜻 맞추기</button>
+          </div>
+        </div>
+      </div>
+      <div id="reviewBody" class="review-body"></div>
+    </section>
+  </main>
+
+  <div id="inputArea" class="input-area">
+    <div class="mode-row">
+      <span class="mode-label">입력 방식</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="입력 방식">
+        <button class="seg-btn active" data-mode="type" type="button">직접 입력</button>
+        <button class="seg-btn" data-mode="pick" type="button">음절 고르기</button>
+      </div>
+    </div>
+    <div id="typeBox" class="type-box">
+      <input id="wordInput" type="text" inputmode="text" lang="ko" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="사자성어 4글자를 입력하세요" enterkeyhint="done" aria-label="사자성어 입력">
+    </div>
+    <div id="pickBox" class="pick-box hidden">
+      <div id="syllablePad" class="syllable-pad" role="group" aria-label="섞인 음절 고르기"></div>
+      <button id="pickBack" class="pad-btn pad-back" type="button">← 지우기</button>
+    </div>
+    <div class="action-row">
+      <button id="btnHintCell" class="act-btn" type="button">한 글자 힌트</button>
+      <button id="btnCheck" class="act-btn primary" type="button">정답 확인</button>
+      <button id="btnClearWord" class="act-btn" type="button">단어 지우기</button>
+      <button id="btnResetStage" class="act-btn ghost" type="button">초기화</button>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-sheet" role="document">
+      <div class="modal-head">
+        <span class="seal small" aria-hidden="true">成</span>
+        <div>
+          <p id="modalKicker" class="modal-kicker">스테이지 1 · 입문 1</p>
+          <h2 id="modalTitle">클리어!</h2>
+        </div>
+      </div>
+      <div class="modal-stats">
+        <div class="mstat"><span class="mstat-label">풀이 시간</span><span id="modalTime" class="mstat-value">00:00</span></div>
+        <div class="mstat"><span class="mstat-label">사용한 힌트</span><span id="modalHints" class="mstat-value">0</span></div>
+        <div class="mstat"><span class="mstat-label">최고 기록</span><span id="modalBest" class="mstat-value">-</span></div>
+      </div>
+      <p class="modal-sub">오늘 배운 사자성어</p>
+      <div id="modalWords" class="modal-words"></div>
+      <div class="modal-actions">
+        <button id="modalClose" class="act-btn ghost" type="button">닫기</button>
+        <button id="modalNext" class="act-btn primary" type="button">다음 스테이지 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
